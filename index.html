@@ -163,7 +163,7 @@ h2{font-size:clamp(34px,5vw,46px);margin-bottom:6px}
     <ul class="rules">
       <li>마이크 버튼을 누르고 <b>또박또박</b> 말해요. 처음 한 번은 '허용'을 눌러요.</li>
       <li>한 번에 부수면 <b>100점</b>, 다른 말로 들리면 <b>-10점</b>, 벽에 부딪히면 <b>-20점</b>이고 같은 벽이 다시 와요.</li>
-      <li>첫 벽은 <b>6초</b> 만에 오고, 벽마다 0.5초씩 빨라져서 <b>3초</b>까지 빨라져요.</li>
+      <li>첫 벽은 <b>7초</b> 만에 오고, 벽마다 0.5초씩 빨라져서 <b>5초</b>까지 빨라져요.</li>
       <li>벽이 멀리 있을 때 빨리 부술수록 <b>속도 보너스</b>가 붙어요 (벽마다 최대 +50점).</li>
       <li>모르면 <b>발음 듣기</b> (감점은 없지만 벽은 계속 와요) · 벽 10개 · 만점 1500점</li>
     </ul>
@@ -384,7 +384,7 @@ function syncBtns(){
   earBtn.disabled=phase!=='wait';
 }
 function renderHud(){
-  gateEl.textContent=`벽 ${Math.min(10,G.idx+1)} / 10 · ${G.T||6}초`;scoreEl.textContent=G.score;
+  gateEl.textContent=`벽 ${Math.min(10,G.idx+1)} / 10 · ${G.T||7}초`;scoreEl.textContent=G.score;
   pipsEl.textContent='';for(let i=0;i<10;i++){const e=document.createElement('i');if(i<G.idx)e.className='d';else if(i===G.idx&&phase!=='done')e.className='c';pipsEl.append(e);}
 }
 function popScore(t,cls){const p=document.createElement('span');p.className='pop'+(cls?' '+cls:'');p.textContent=t;$('scorebox').append(p);setTimeout(()=>p.remove(),1000);}
@@ -392,12 +392,12 @@ function show(id){ov.hidden=!id;for(const p of ['pStart','pRes'])$(p).hidden=p!=
 function startGame(){
   ac();if(synth){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u);}catch(e){}}
   stopListen();tw=[];planks=[];if(card){card.el.remove();card=null;}
-  G={items:shuffle(ITEMS.slice()).slice(0,10),idx:0,score:0,pts:[],bs:[],fs:[],hs:[],first:0,miss:0,T:6,v:1};
+  G={items:shuffle(ITEMS.slice()).slice(0,10),idx:0,score:0,pts:[],bs:[],fs:[],hs:[],first:0,miss:0,T:7,v:1};
   show(null);wall.on=false;nextGate();
 }
 function nextGate(){
-  /* 첫 벽 6초 → 벽마다 0.5초씩 빨라짐 → 3초에서 멈춤 */
-  const it=G.items[G.idx];fails=0;hits=0;G.T=Math.max(3,6-0.5*G.idx);G.v=(ZFAR-ZHIT)/G.T;
+  /* 첫 벽 7초 → 벽마다 0.5초씩 빨라짐 → 5초에서 멈춤 */
+  const it=G.items[G.idx];fails=0;hits=0;G.T=Math.max(5,7-0.5*G.idx);G.v=(ZFAR-ZHIT)/G.T;
   earBtn.classList.remove('nudge');setHeard('');setSay('벽이 다가와요! 마이크를 누르고 말해요.');
   wall.n=G.idx+1;wall.on=true;wall.k=1;wall.sh=0;wall.z=ZFAR;wall.a=0;
   card=makeCard(it);tween(260,p=>{wall.a=p;});
