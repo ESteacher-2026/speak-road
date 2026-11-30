@@ -164,7 +164,8 @@ h2{font-size:clamp(34px,5vw,46px);margin-bottom:6px}
       <li>마이크 버튼을 누르고 <b>또박또박</b> 말해요. 처음 한 번은 '허용'을 눌러요.</li>
       <li>한 번에 부수면 <b>100점</b>, 다른 말로 들리면 <b>-10점</b>, 벽에 부딪히면 <b>-20점</b>이고 같은 벽이 다시 와요.</li>
       <li>첫 벽은 <b>6초</b> 만에 오고, 벽마다 0.5초씩 빨라져서 <b>3초</b>까지 빨라져요.</li>
-      <li>모르면 <b>발음 듣기</b> (감점은 없지만 벽은 계속 와요) · 벽 10개 · 만점 1000점</li>
+      <li>벽이 멀리 있을 때 빨리 부술수록 <b>속도 보너스</b>가 붙어요 (벽마다 최대 +50점).</li>
+      <li>모르면 <b>발음 듣기</b> (감점은 없지만 벽은 계속 와요) · 벽 10개 · 만점 1500점</li>
     </ul>
     <p class="warn" id="warn" hidden></p>
     <div class="btns"><button class="go" id="start" type="button">출발!</button><span class="best" id="best"></span></div>
@@ -172,7 +173,7 @@ h2{font-size:clamp(34px,5vw,46px);margin-bottom:6px}
   <section class="panel" id="pRes" hidden>
     <p class="kick">벽 10개 부수기</p>
     <h2>완주!</h2>
-    <div class="big"><b id="rScore">0</b><small>/ 1000점</small><span id="rSub"></span><em id="rPb"></em></div>
+    <div class="big"><b id="rScore">0</b><small>/ 1500점</small><span id="rSub"></span><em id="rPb"></em></div>
     <div class="rgrid">
       <div><p class="rh">벽마다 점수</p><ol class="gates" id="rGates"></ol></div>
       <div class="rcol">
@@ -244,12 +245,12 @@ function speak(t){if(!synth)return;try{synth.cancel();const u=new SpeechSynthesi
   const end=()=>{clearTimeout(spkT);setTimeout(()=>{speaking=false;syncBtns();},300);};u.onend=end;u.onerror=end;
   speaking=true;syncBtns();clearTimeout(spkT);spkT=setTimeout(end,4500);synth.speak(u);}catch(e){speaking=false;syncBtns();}}
 
-/* ── 명예의 전당 코드: 점수(10점 단위)·한 번에 통과한 문·틀린 횟수 → SP-ABCD-EFGH ── */
-const SECRET='speak11/laon/v62',A32='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+/* ── 명예의 전당 코드: 점수(1점 단위, 최대 1500)·한 번에 부순 벽·틀림+부딪힘 횟수 → SP-ABCD-EFGH ── */
+const SECRET='speak11/laon/v63',A32='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSeAIHhaQo-QR-gbB1WPAbQ74A-nyx5avWSysIvZmFOur9tYEg/viewform?usp=pp_url';
 function fnv(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193);}return h>>>0;}
 function makeCode(score,first,miss){
-  const u=Math.max(0,Math.min(100,Math.round(score/10))),v=((u*16+Math.min(10,first))*128+Math.min(127,miss))*16384+Math.floor(Math.random()*16384);
+  const u=Math.max(0,Math.min(1500,Math.round(score))),v=((u*16+Math.min(10,first))*128+Math.min(127,miss))*1024+Math.floor(Math.random()*1024);
   const chk=fnv(SECRET+':'+v)&255,enc=((v^fnv(SECRET+'#'+chk))>>>0);
   let n=enc*256+chk,s='';for(let i=0;i<8;i++){s=A32[n%32]+s;n=Math.floor(n/32);}
   return 'SP-'+s.slice(0,4)+'-'+s.slice(4);
@@ -380,7 +381,7 @@ function show(id){ov.hidden=!id;for(const p of ['pStart','pRes'])$(p).hidden=p!=
 function startGame(){
   ac();if(synth){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u);}catch(e){}}
   stopListen();tw=[];planks=[];if(card){card.el.remove();card=null;}
-  G={items:shuffle(ITEMS.slice()).slice(0,10),idx:0,score:0,pts:[],fs:[],hs:[],first:0,miss:0,T:6,v:1};
+  G={items:shuffle(ITEMS.slice()).slice(0,10),idx:0,score:0,pts:[],bs:[],fs:[],hs:[],first:0,miss:0,T:6,v:1};
   show(null);wall.on=false;nextGate();
 }
 function nextGate(){
@@ -394,8 +395,10 @@ function nextGate(){
 function setPt(){if(!card)return;const left=gatePts(),pt=card.el.querySelector('.pt');pt.textContent=left;pt.classList.toggle('low',left<70);}
 function onPass(heard){
   if(phase!=='wait')return;phase='pass';stopListen();
-  const pts=gatePts();G.score+=pts;G.pts.push(pts);G.fs.push(fails);G.hs.push(hits);if(!fails&&!hits)G.first++;
-  card.el.classList.add('ok');setHeard(heard,'ok');setSay(pts===100?'한 번에 부쉈어요! +100':`부쉈어요! +${pts}`,'ok');popScore('+'+pts);
+  /* 속도 보너스: 벽이 남은 거리만큼 (막 나타났을 때 50 → 부딪히기 직전 0) */
+  const pts=gatePts(),bonus=Math.max(0,Math.min(50,Math.round(50*(wall.z-ZHIT)/(ZFAR-ZHIT))));
+  G.score+=pts+bonus;G.pts.push(pts);G.bs.push(bonus);G.fs.push(fails);G.hs.push(hits);if(!fails&&!hits)G.first++;
+  card.el.classList.add('ok');setHeard(heard,'ok');setSay(`${pts===100?'한 번에 부쉈어요!':'부쉈어요!'} +${pts} · 속도 +${bonus}`,'ok');popScore('+'+(pts+bonus));
   scoreEl.textContent=G.score;syncBtns();earBtn.classList.remove('nudge');
   beep(880,.09,'square',.05);beep(1320,.16,'square',.05,.08);crash();burst();
   const c=card,z0=c.z,sg=Math.random()<.5?-1:1;c.att=false;
@@ -443,14 +446,14 @@ function listen(){
 function hear(){if(!card||phase!=='wait')return;stopListen();speak(sayText(card.it));}
 function finish(){
   stopListen();if(!G)return;
-  const best=store.get('sp11-best',null),isNew=best==null||G.score>best;if(isNew)store.set('sp11-best',G.score);
+  const best=store.get('sp11-best2',null),isNew=best==null||G.score>best;if(isNew)store.set('sp11-best2',G.score);
   $('rScore').textContent=G.score;
   const sum=a=>a.reduce((x,y)=>x+y,0);
-  $('rSub').textContent=`한 번에 부순 벽 ${G.first}개 · 틀린 말 ${sum(G.fs)}번 · 부딪힘 ${sum(G.hs)}번`;
+  $('rSub').textContent=`한 번에 부순 벽 ${G.first}개 · 속도 보너스 +${sum(G.bs)} · 틀린 말 ${sum(G.fs)}번 · 부딪힘 ${sum(G.hs)}번`;
   const pb=$('rPb');pb.className=isNew?'new':'';pb.textContent=isNew?(best==null?'첫 기록!':`내 최고 점수 갱신! (+${G.score-best})`):`내 최고 점수 ${best}점`;
   const ol=$('rGates');ol.textContent='';
   G.items.forEach((it,i)=>{const li=document.createElement('li'),n=document.createElement('span'),p=document.createElement('span'),x=document.createElement('span'),t=document.createElement('span');
-    n.className='n';n.textContent=i+1;p.className='p';p.lang='en';p.textContent=sayText(it).replace(/\.$/,'');x.className='x';x.textContent=[G.fs[i]?`틀림 ${G.fs[i]}`:'',G.hs[i]?`쿵 ${G.hs[i]}`:''].filter(Boolean).join(' · ');t.className='t'+(G.pts[i]===100?' full':'');t.textContent=G.pts[i];li.append(n,p,x,t);ol.append(li);});
+    n.className='n';n.textContent=i+1;p.className='p';p.lang='en';p.textContent=sayText(it).replace(/\.$/,'');x.className='x';x.textContent=[G.fs[i]?`틀림 ${G.fs[i]}`:'',G.hs[i]?`쿵 ${G.hs[i]}`:'',`속도 +${G.bs[i]}`].filter(Boolean).join(' · ');t.className='t'+(G.pts[i]===100?' full':'');t.textContent=G.pts[i]+G.bs[i];li.append(n,p,x,t);ol.append(li);});
   const rv=$('rRevL');rv.textContent='';const hard=G.items.filter((it,i)=>G.fs[i]>0||G.hs[i]>0);
   for(const it of hard){const b=document.createElement('button');b.type='button';b.className='rev';b.lang='en';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';b.append(sayText(it).replace(/\.$/,''));b.addEventListener('click',()=>speak(sayText(it)));rv.append(b);}
   $('rRev').hidden=!hard.length;
@@ -463,7 +466,7 @@ function finish(){
   show('pRes');
 }
 function home(){stopListen();tw=[];planks=[];if(card){card.el.remove();card=null;}phase='menu';wall.on=true;wall.k=1;wall.n=1;wall.sh=0;wall.z=7;wall.a=1;
-  const b=store.get('sp11-best',null);$('best').textContent=b==null?'':`내 최고 ${b}점`;setHeard('');setSay('');syncBtns();show('pStart');}
+  const b=store.get('sp11-best2',null);$('best').textContent=b==null?'':`내 최고 ${b}점`;setHeard('');setSay('');syncBtns();show('pStart');}
 
 /* 시작 전 점검: 음성인식 · 인터넷 · 다른 페이지 안에 끼워진 경우 */
 (function check(){const w=$('warn');const m=[];
