@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12단원 명예의 전당</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 겨울 오락실 순위표처럼 신나고 또렷하게, 학생 태블릿에서 보기 전용
+   IDEA: 11단원 학생용 명예의 전당과 같은 점수판을 겨울밤 눈길 버전으로
+   PICTURE: 1~5위 시상대와 그 아래 순위 줄, 위에 '내 순위 찾기'
+   COLOUR and TYPE: 얼음 하늘색 바탕, 겨울밤 남색 판, 금색 강조, 하늘색 탭 / Jua + Lilita One
+   LAYOUT: 한 칸 — 제목·찾기 → 게임 탭(코스) → 시상대 → 순위 줄 */
+:root{color-scheme:light;--bg:#cfe8fb;--ink:#0d2340;--mut:#3d5f86;--card:#f7fbff;--board:#0f2a4a;--gold:#ffd23a;--teal:#2f8fe0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) linear-gradient(180deg,#e8f5ff,#cfe8fb 320px);background-repeat:no-repeat;color:var(--ink);font:17px/1.5 "Jua",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(14px,3vw,28px) max(4vw,12px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
+header p{margin:0;color:var(--mut);font-size:15px}
+h1{font:400 clamp(32px,5vw,48px)/1.05 "Jua",sans-serif;margin:2px 0 0}
+.upd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status{font-size:14px;border-radius:99px;padding:4px 12px;background:rgba(13,35,64,.1);color:var(--mut);white-space:nowrap}
+.status.ok{background:#d9f2ec;color:#0b6e69}.status.bad{background:#ffe1dc;color:#9b1c10}
+.small{font:400 16px "Jua",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:#2f7de1;color:#fff;cursor:pointer;white-space:nowrap}
+.small:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+.find{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:3px solid #16365c;border-radius:18px;padding:10px 12px;margin-bottom:14px;box-shadow:0 5px 0 rgba(13,35,64,.2)}
+.find label{font-size:17px}
+.find input{flex:1 1 180px;min-height:46px;font:400 19px "Jua",sans-serif;padding:6px 12px;border-radius:12px;border:2px solid rgba(13,35,64,.3);background:#fff;color:var(--ink)}
+#me{flex-basis:100%;margin:2px 0 0;font-size:17px;min-height:1.5em}
+#me b{font-weight:400;color:#d6336c}
+.board{background:var(--board);color:#f2f8ff;border-radius:26px;padding:clamp(14px,2.4vw,24px);box-shadow:0 8px 0 #06172b}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tab{font:400 18px "Jua",sans-serif;min-height:44px;padding:0 16px;border-radius:99px;border:2px solid rgba(242,248,255,.25);background:transparent;color:#f2f8ff;cursor:pointer;white-space:nowrap}
+.tab[aria-pressed=true]{background:var(--teal);border-color:var(--teal)}
+.tab small{opacity:.75;font-size:14px;margin-left:4px}
+.tabs.sub .tab[aria-pressed=true]{background:#ff3d8b;border-color:#ff3d8b}
+.tabs[hidden]{display:none}
+.rule{margin:0 0 6px;font-size:15px;opacity:.75}
+.podium{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end;margin:26px 0 16px}
+.pd{border-radius:18px 18px 8px 8px;padding:14px 8px 12px;text-align:center;background:rgba(242,248,255,.07)}
+.pd .medal{width:46px;height:46px;margin:-36px auto 6px;border-radius:50%;display:grid;place-items:center;font:400 24px "Lilita One",sans-serif;color:#0f2a4a;border:4px solid #0f2a4a;background:#9fd0f5}
+.pd .nm{font-size:clamp(17px,1.9vw,22px);line-height:1.15;overflow-wrap:anywhere}
+.pd .sc{font:400 clamp(22px,2.6vw,32px)/1.1 "Lilita One",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pd .lv{font-size:13px;opacity:.75}
+.p1{order:3;padding-top:40px;background:rgba(255,210,58,.16);outline:2px solid rgba(255,210,58,.6)}.p1 .medal{background:#ffd23a;width:54px;height:54px;margin-top:-42px}
+.p2{order:2;padding-top:28px}.p2 .medal{background:#dfe3ea}
+.p3{order:4;padding-top:20px}.p3 .medal{background:#e3a36b}
+.p4{order:1;padding-top:10px}.p5{order:5;padding-top:6px}
+.pd.ghost{opacity:.35}
+.pd.mine,.list li.mine{box-shadow:0 0 0 3px #ff3d8b inset}
+ol.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;font-size:clamp(17px,2vw,21px);min-height:46px}
+.list li:nth-child(odd){background:rgba(242,248,255,.06)}
+.list .no{font:400 21px "Lilita One",sans-serif;color:#8fb3d9}
+.list .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .lv{font-size:14px;opacity:.65;white-space:nowrap}
+.list .sc{font:400 23px "Lilita One",sans-serif;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{text-align:center;padding:30px 10px;opacity:.75}
+.more{margin:10px 0 0;text-align:center;font-size:14px;opacity:.6}
+@media (max-width:720px){.podium{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 10px}.p1{grid-column:1/-1}.p1,.p2,.p3,.p4,.p5{order:0;padding-top:22px}.list li{grid-template-columns:2.2em minmax(0,1fr) auto}.list .lv{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><p>Unit 12 What Will You Do This Winter? · 보기 전용</p><h1>12단원 명예의 전당</h1></div>
+    <div class="upd"><span class="status" id="status">불러오는 중…</span><button class="small" id="refresh" type="button">새로고침</button></div>
+  </header>
+  <div class="find">
+    <label for="who">내 순위 찾기</label>
+    <input id="who" type="text" maxlength="12" placeholder="반과 이름 (예: 1반 김민지)" autocomplete="off">
+    <p id="me" aria-live="polite"></p>
+  </div>
+  <section class="board" aria-label="순위판">
+    <div class="tabs" id="games" role="group" aria-label="게임 고르기"></div>
+    <div class="tabs sub" id="courses" role="group" aria-label="코스 고르기" hidden></div>
+    <p class="rule" id="rule"></p>
+    <div class="podium" id="podium"></div>
+    <ol class="list" id="list"></ol>
+    <p class="more" id="more" hidden></p>
+  </section>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=v=>Math.round(v).toLocaleString('ko-KR');
+/* 선생님 화면(12단원 명예의 전당)과 같은 응답 시트·같은 점수 코드 규칙 */
+const SHEET_ID='1dqjeB99nrLArdu7dGGA0fdR0g5O_uWqCDAksk52PrzE',SHEET_NAME='설문지 응답 시트1';
+const SEC={st:'snow-tower12/laon/w31',sn:'snow-rush12/laon/n52',sm:'snow-match12/laon/c27',sl:'sled-run12/laon/r65'},A32='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const GAMES={sm:'눈송이 짝 맞추기',sl:'썰매 스피드런',sn:'눈사람 러시',st:'눈꽃 타워'},COURSES={1:'쉬움',2:'보통',3:'어려움'},TIMED={sm:1,sl:1};
+const RULE={sm:'빠른 기록 순 · 틀린 짝 1번마다 +3초가 들어 있어요',sl:'빠른 기록 순 · 실수 1번마다 +3초가 들어 있어요',sn:'점수 높은 순 · 올라간 레벨이 함께 보여요',st:'총점 = 층 점수 + 보스 처치 + 남은 하트 + 힘(1당 1점)'};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+let game=GAMES[store.get('hof12s-game','')]?store.get('hof12s-game',''):'sm',course=+store.get('hof12s-course','1')||1;
+const gOf=e=>(e&&e.g)||'st';
+const fmtT=cs=>{cs=Math.max(0,Math.round(cs));return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0');};
+const scoreText=e=>TIMED[gOf(e)]?fmtT(e.score):fmt(e.score);
+function fnv(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193);}return h>>>0;}
+function stHearts(lv){return lv>=2&&lv<=4?lv-1:lv>=5&&lv<=7?lv-4:0;}
+function stScore(p,lv,fl,tot){return (tot?Math.floor(fl/tot*10000):0)+(lv>=2&&lv<=4?10000:0)+stHearts(lv)*1000+Math.floor(p);}
+function digits(body){let n=0;for(const c of body){const k=A32.indexOf(c);if(k<0)return null;n=n*32+k;}return n;}
+function readST(t){
+  const n=digits(t.slice(2));if(n==null)return null;
+  const sec=SEC.st,chk=n%256,x=Math.floor(n/256),Q=4294967296;
+  const lo=((x%Q)^fnv(sec+'#'+chk))>>>0,hi=((Math.floor(x/Q))^(fnv(sec+'$'+chk)&1023))>>>0,P=hi*Q+lo;
+  if((fnv(sec+':'+P)&255)!==chk)return null;
+  let r=Math.floor(P/32);const tot=r%128;r=Math.floor(r/128);const fl=r%128;r=Math.floor(r/128);const lv=r%8,power=Math.floor(r/8);
+  if(lv<1||fl>tot)return null;
+  return{score:stScore(power,lv,fl,tot),lv,fl,tot,code:t,g:'st'};
+}
+function read10(t,g){
+  const n=digits(t.slice(2));if(n==null)return null;
+  const sec=SEC[g],chk=n%256,enc=Math.floor(n/256),v=((enc^fnv(sec+'#'+chk))>>>0);
+  if((fnv(sec+':'+v)&255)!==chk)return null;
+  if(g==='sn'){const score=Math.floor(v/4096),lv=Math.floor(v/128)%32;return lv<1?null:{score,lv,code:t,g};}
+  let r=Math.floor(v/64);const co=r%4;r=Math.floor(r/4);const m=r%32,cs=Math.floor(r/32);
+  return co<1?null:{score:cs,lv:co,m,code:t,g};
+}
+function readCode(raw){
+  const t=String(raw||'').toUpperCase().replace(/[\s-]/g,'');
+  if(t.length===12&&t.startsWith('ST'))return readST(t);
+  for(const g of ['sn','sm','sl'])if(t.length===10&&t.startsWith(g.toUpperCase()))return read10(t,g);
+  return null;
+}
+function lvText(e){
+  const g=gOf(e);
+  if(g==='sn')return 'Lv.'+e.lv+'까지';
+  if(TIMED[g])return (COURSES[e.lv]||'')+' · '+(g==='sm'?'틀린 짝 ':'실수 ')+(e.m||0);
+  const s=e.lv>=2&&e.lv<=4?'정복 '+'★'.repeat(e.lv-1):e.lv>=5&&e.lv<=7?'보스 패배':'도전';return e.tot?`${s} · ${e.fl}/${e.tot}층`:s;
+}
+
+/* 이름 가운데 글자 가리기: 2반 김서우 → 2반 김*우, 김엘리아 → 김**아, 심율 → 심* */
+function mask(raw){
+  const parts=String(raw||'').trim().split(/\s+/).filter(Boolean);if(!parts.length)return'???';
+  let p=parts[parts.length-1],pre='';const m=p.match(/^(\d+\s*[반번])(.+)$/);if(m){pre=m[1];p=m[2];}
+  if(/[가-힣]/.test(p)&&p.length>=2)p=p.length===2?p[0]+'*':p[0]+'*'.repeat(p.length-2)+p[p.length-1];
+  parts[parts.length-1]=pre+p;return parts.join(' ');
+}
+const key=n=>String(n||'').replace(/\s+/g,'').toLowerCase();
+
+/* 응답 시트 읽기 (시트가 '링크가 있는 모든 사용자 보기'로 열려 있어야 함) */
+let rows=[],loading=false,loaded=false;
+function parseAt(c){const v=c&&c.v;if(typeof v==='string'){const m=v.match(/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/);if(m)return new Date(+m[1],+m[2],+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime();}
+  const t=String(c&&(c.f||c.v)||'');let m=t.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*?(오전|오후)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if(m){let h=+m[5];if(m[4]==='오후'&&h<12)h+=12;if(m[4]==='오전'&&h===12)h=0;return new Date(+m[1],+m[2]-1,+m[3],h,+m[6],+(m[7]||0)).getTime();}return 0;}
+function loadSheet(){return new Promise((res,rej)=>{
+  const cb='hof12cb'+Date.now()+Math.floor(Math.random()*1000),s=document.createElement('script');
+  const done=()=>{clearTimeout(tm);try{delete window[cb];}catch(e){window[cb]=undefined;}s.remove();};
+  const tm=setTimeout(()=>{done();rej(new Error('timeout'));},12000);
+  window[cb]=d=>{done();res(d);};s.onerror=()=>{done();rej(new Error('load'));};
+  s.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&headers=1&sheet=${encodeURIComponent(SHEET_NAME)}&tq=${encodeURIComponent('select A,B,C')}&_=${Date.now()}`;
+  document.head.append(s);});}
+function setStatus(t,c){const s=$('status');s.textContent=t;s.className='status'+(c?' '+c:'');}
+async function refresh(){
+  if(loading)return;loading=true;$('refresh').disabled=true;
+  try{
+    const d=await loadSheet();
+    if(!d||d.status==='error'||!d.table)throw new Error('denied');
+    const seen=new Set(),out=[];
+    d.table.rows.forEach((r,i)=>{const c=r.c||[],name=String(c[1]&&c[1].v||'').trim(),code=readCode(c[2]&&c[2].v);if(!code||seen.has(code.code))return;seen.add(code.code);
+      out.push(Object.assign(code,{name,at:parseAt(c[0])||i+1}));});
+    rows=out;loaded=true;const now=new Date();setStatus(`${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} 업데이트 · 1분마다 자동`,'ok');render();
+  }catch(e){setStatus(rows.length?'잠시 업데이트가 안 돼요':'아직 기록을 불러올 수 없어요','bad');if(!loaded){loaded=true;render(true);}}
+  loading=false;$('refresh').disabled=false;
+}
+
+/* 화면 */
+function rank(a,b){const d=TIMED[gOf(a)]?a.score-b.score:b.score-a.score;return d||(a.at||0)-(b.at||0);}
+function rowsFor(g,co){
+  const m=new Map();for(const e of rows){if(gOf(e)!==g||(TIMED[g]&&e.lv!==co))continue;const k=key(e.name);const p=m.get(k);if(!p||rank(e,p)<0)m.set(k,e);}
+  return [...m.values()].sort(rank);
+}
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
+function tabs(host,items,cur,onPick){host.textContent='';for(const [k,label,count] of items){const b=el('button','tab',label);b.type='button';b.setAttribute('aria-pressed',String(k===cur));b.append(el('small',null,String(count)));b.addEventListener('click',()=>onPick(k));host.append(b);}}
+const TOP=30;
+function render(fail){
+  tabs($('games'),Object.entries(GAMES).map(([k,n])=>[k,n,new Set(rows.filter(e=>gOf(e)===k).map(e=>key(e.name))).size]),game,k=>{game=k;store.set('hof12s-game',k);render();});
+  const cs=$('courses');cs.hidden=!TIMED[game];
+  if(TIMED[game])tabs(cs,Object.entries(COURSES).map(([k,n])=>[+k,n+' 코스',rowsFor(game,+k).length]),course,k=>{course=k;store.set('hof12s-course',String(k));render();});
+  $('rule').textContent=RULE[game];
+  const l=rowsFor(game,course),pod=$('podium'),list=$('list'),more=$('more'),me=key($('who').value);
+  pod.textContent='';list.textContent='';more.hidden=l.length<=TOP;more.textContent=`${TOP}위까지 보여요 · 내 순위는 위에서 찾아보세요`;
+  if(!loaded)pod.append(el('p','empty','기록을 불러오는 중…'));
+  else if(fail&&!rows.length){pod.append(el('p','empty','아직 기록을 불러올 수 없어요. 잠시 뒤에 새로고침을 눌러 주세요.'));}
+  else if(!l.length)pod.append(el('p','empty','아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!'));
+  else{
+    for(let i=0;i<5;i++){const e=l[i],d=el('div','pd p'+(i+1)+(e?'':' ghost')+(e&&me&&key(e.name)===me?' mine':''));d.append(el('div','medal',String(i+1)),el('div','nm',e?mask(e.name):'—'),el('div','sc',e?scoreText(e):'—'),el('div','lv',e?lvText(e):''));pod.append(d);}
+    l.slice(5,TOP).forEach((e,i)=>{const li=el('li',me&&key(e.name)===me?'mine':'');li.append(el('span','no',String(i+6)),el('span','nm',mask(e.name)),el('span','lv',lvText(e)),el('span','sc',scoreText(e)));list.append(li);});
+  }
+  findMe();
+}
+function findMe(){
+  const out=$('me'),k=key($('who').value);out.textContent='';if(!k)return;
+  const parts=[];
+  for(const g of Object.keys(GAMES)){const sets=TIMED[g]?[1,2,3]:[0];for(const co of sets){const l=rowsFor(g,co),i=l.findIndex(e=>key(e.name)===k);if(i>=0)parts.push([GAMES[g]+(TIMED[g]?' '+COURSES[co]:''),i+1,scoreText(l[i])]);}}
+  if(!parts.length){out.textContent='아직 기록이 없어요. 이름을 게임에 적은 그대로 써 보세요 (예: 1반 김민지).';return;}
+  parts.forEach(([g,r,s],i)=>{if(i)out.append(' · ');out.append(g+' ');const b=el('b',null,r+'위');out.append(b,' ('+s+')');});
+}
+$('who').value=store.get('hof12s-who','');
+$('who').addEventListener('input',()=>{store.set('hof12s-who',$('who').value.trim());render();});
+$('refresh').addEventListener('click',refresh);
+render();refresh();setInterval(()=>{if(!document.hidden)refresh();},60000);
+}
+</script>
+</body>
+</html>
