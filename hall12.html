@@ -110,10 +110,14 @@ function readST(t){
   if(lv<1||fl>tot)return null;
   return{score:stScore(power,lv,fl,tot),lv,fl,tot,code:t,g:'st'};
 }
+const SL3='sled-run12/laon/h71';
 function read10(t,g){
   const n=digits(t.slice(2));if(n==null)return null;
-  const sec=SEC[g],chk=n%256,enc=Math.floor(n/256),v=((enc^fnv(sec+'#'+chk))>>>0);
-  if((fnv(sec+':'+v)&255)!==chk)return null;
+  const chk=n%256,enc=Math.floor(n/256),dv=sec=>{const v=((enc^fnv(sec+'#'+chk))>>>0);return (fnv(sec+':'+v)&255)===chk?v:null;},co3=v=>v!=null&&v<536870912&&Math.floor(v/64)%4===3;
+  let v=dv(SEC[g]);
+  /* 썰매 어려움: 12월 8일부터 새 규칙 코드(SL3)만 순위에 넣어요 */
+  if(g==='sl'){const v3=dv(SL3);if(co3(v3))v=v3;else if(co3(v))return null;}
+  if(v==null)return null;
   if(g==='sn'){const score=Math.floor(v/4096),lv=Math.floor(v/128)%32;return lv<1?null:{score,lv,code:t,g};}
   let r=Math.floor(v/64);const co=r%4;r=Math.floor(r/4);const m=r%32,cs=Math.floor(r/32);
   return co<1?null:{score:cs,lv:co,m,code:t,g};
